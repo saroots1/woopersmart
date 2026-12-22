@@ -1,7 +1,6 @@
 (() => {
   const $ = s => document.querySelector(s), grid = $('#grid'), cards = [...grid.children], chips = [...document.querySelectorAll('.chip')];
   let cat = 'all';
-  document.querySelectorAll('.tools, .chips').forEach(e => { e.hidden = false; });
   // A stock badge is only worth showing while the page is fresh.
   if (Date.now() - Date.parse(document.documentElement.dataset.at) > 48 * 36e5) document.querySelectorAll('[data-stock]').forEach(b => b.remove());
   const words = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
