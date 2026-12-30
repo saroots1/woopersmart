@@ -7,7 +7,7 @@ export const INK = '#0b3d47', RASP = '#c92a52', BUTTER = '#ffd984', PAPER = '#ff
 
 export const money = p => (p.from ? 'From ' : '') + '$' + p.price.toLocaleString('en-AU', { minimumFractionDigits: p.price % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
-export function makeSheet(products, size) {
+export function makeSheet(products, wished) {
   const c = document.createElement('canvas'); c.width = 2048;
   const g = c.getContext('2d', { willReadFrequently: true }) /* in memory: a GPU canvas would queue behind the shader compiler */, jobs = []; let x = 4, y = 4, row = 0;
   const slot = (w, h, draw) => {
@@ -38,6 +38,9 @@ export function makeSheet(products, size) {
     clock: slot(256, 256, (w, h) => { g.fillStyle = PAPER; g.beginPath(); g.arc(128, 128, 127, 0, 7); g.fill(); g.fillStyle = INK; for (let i = 0; i < 12; i++) { g.save(); g.translate(128, 128); g.rotate(i * Math.PI / 6); g.fillRect(i % 3 ? -3 : -6, -112, i % 3 ? 6 : 12, i % 3 ? 16 : 26); g.restore(); } mark(128, 176, 24); }),
     rug: slot(400, 260, (w, h) => { g.fillStyle = '#0f5d66'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd984'; g.lineWidth = 9; g.strokeRect(22, 22, w - 44, h - 44); g.fillStyle = '#ffe9c4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '74px ' + SIGN; g.fillText('Hello', w / 2, h * .52); }),
     till: slot(200, 90, (w, h) => { g.fillStyle = '#0c2a24'; g.fillRect(0, 0, w, h); g.fillStyle = '#8df0c0'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '58px ' + SIGN; g.fillText('$0.00', w - 14, h * .54); }),
+    tag: slot(150, 192, (w, h) => { g.fillStyle = PAPER; g.beginPath(); g.moveTo(34, 2); g.lineTo(w - 34, 2); g.lineTo(w - 2, 40); g.lineTo(w - 2, h - 2); g.lineTo(2, h - 2); g.lineTo(2, 40); g.closePath(); g.fill(); g.strokeStyle = RASP; g.lineWidth = 6; g.stroke();
+      g.fillStyle = INK; g.beginPath(); g.arc(w / 2, 26, 10, 0, 7); g.fill(); g.fillStyle = RASP; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '132px ' + SIGN; g.fillText('?', w / 2, h * .6); }),
+    ...(wished && { wish: slot(480, 120, (w, h) => { g.fillStyle = PAPER; g.fillRect(0, 0, w, h); g.strokeStyle = RASP; g.lineWidth = 6; g.strokeRect(9, 9, w - 18, h - 18); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = 'Somebody\u2019s wish list'; fit(t, '$px ' + HAND, w - 46, 54); g.fillText(t, w / 2, h * .53); }) }),
     tags: products.map(p => slot(330 * ts, 186 * ts, (w, h) => { g.scale(ts, ts); ticket(p, w / ts, h / ts); })),
   };
   function board(t) { return (w, h) => { g.fillStyle = PAPER; g.fillRect(0, 0, w, h); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(t, '$px ' + SIGN, w - 60, 86); g.fillText(t, w / 2, h * .54); }; }
@@ -45,7 +48,7 @@ export function makeSheet(products, size) {
     g.fillStyle = p.last ? '#ffdc6e' : '#fffdf6'; rr(1, 1, w - 2, h - 2, 10); g.fill(); g.strokeStyle = p.last ? '#e9b93c' : '#eadfce'; g.lineWidth = 2; rr(5, 5, w - 10, h - 10, 7); g.stroke();
     g.textBaseline = 'alphabetic'; g.fillStyle = '#082f38'; g.textAlign = 'left'; let fs, ls; for (fs of [25, 22, 19, 17]) { g.font = `700 ${fs}px ` + TEXT; ls = wrap(p.title.replace(/\s+/g, ' '), w - 32, 9); if (ls.length <= (fs > 22 ? 2 : 3)) break; }
     ls = wrap(p.title.replace(/\s+/g, ' '), w - 32, 3); ls.forEach((t, i) => g.fillText(t, 16, 12 + fs + i * fs * 1.12));
-    const s = p.last ? 'Last one' : p.presale ? 'Pre-order' : p.from ? 'From' : ''; g.font = '27px ' + HAND; const sw = s ? g.measureText(s).width + 14 : 0; if (s) g.fillText(s, 16, h - 24);
+    const s = p.presale ? 'Pre-order' : p.last ? 'Last one' : p.from ? 'From' : ''; g.font = '27px ' + HAND; const sw = s ? g.measureText(s).width + 14 : 0; if (s) g.fillText(s, 16, h - 24);
     const m = money(p).replace('From ', ''); g.fillStyle = '#c11745'; g.textAlign = 'right'; fit(m, '$px ' + SIGN, w - 34 - sw, 88); g.fillText(m, w - 16, h - 20);
   }
   const H = c.height = Math.min(4096, Math.ceil((y + row + 8) / 256) * 256); for (const [r] of jobs) r.uv.push(r.x / 2048, 1 - (r.y + r.h) / H, (r.x + r.w) / 2048, 1 - r.y / H);

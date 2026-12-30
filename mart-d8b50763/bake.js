@@ -2,57 +2,65 @@
 // flat face (as lightmap patches) and onto the vertices of curved things. The stock changes, so the light
 // has to be worked out in the visitor's browser rather than shipped.
 let nb = 0, B, ALB, LT, nl = 0, SKY;
-let nodeMin, nodeMax, nodeA, nodeN, order;
 let seed = 1;
 const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
 
+/* What does a ray hit? This is four fifths of all the work, so it is written for speed: a tree of the boxes split where rays are least likely to need both
+   halves, nearer half first, and shadow rays try the box that blocked the last one before anything else. */
+let N, K, C, leafB, leafId; // per node: bounds; first child or first leaf box; how many boxes (0 = not a leaf). Leaf boxes lie together, in tree order
 function buildBvh() {
-  order = new Int32Array(nb).map((_, i) => i);
-  nodeMin = new Float32Array(nb * 2 * 3 + 6); nodeMax = new Float32Array(nb * 2 * 3 + 6);
-  nodeA = new Int32Array(nb * 2 + 2); nodeN = new Int32Array(nb * 2 + 2);
-  let used = 1;
-  const go = (n, s, e) => {
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (let i = s; i < e; i++) for (let a = 0; a < 3; a++) {
-      const o = order[i] * 6; lo[a] = Math.min(lo[a], B[o + a]); hi[a] = Math.max(hi[a], B[o + 3 + a]);
-    }
-    for (let a = 0; a < 3; a++) { nodeMin[n * 3 + a] = lo[a]; nodeMax[n * 3 + a] = hi[a]; }
-    if (e - s <= 3) { nodeA[n] = s; nodeN[n] = e - s; return; }
-    let ax = 0; for (let a = 1; a < 3; a++) if (hi[a] - lo[a] > hi[ax] - lo[ax]) ax = a;
-    const part = Array.from(order.subarray(s, e)).sort((p, q) => (B[p * 6 + ax] + B[p * 6 + 3 + ax]) - (B[q * 6 + ax] + B[q * 6 + 3 + ax]));
-    order.set(part, s);
-    const m = (s + e) >> 1, l = used; used += 2;
-    nodeA[n] = l; nodeN[n] = 0; go(l, s, m); go(l + 1, m, e);
+  const half = (lo, hi) => { const x = hi[0] - lo[0], y = hi[1] - lo[1], z = hi[2] - lo[2]; return x * y + y * z + z * x; };
+  N = new Float32Array(nb * 12 + 6); K = new Int32Array(nb * 2 + 1); C = new Int32Array(nb * 2 + 1); leafB = new Float32Array(nb * 6); leafId = new Int32Array(nb); let used = 1, put = 0; const L = new Float64Array(nb + 1);
+  const bounds = ids => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of ids) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], B[i * 6 + a]); hi[a] = Math.max(hi[a], B[i * 6 + 3 + a]); } return [lo, hi]; };
+  const go = (n, ids) => {
+    const [lo, hi] = bounds(ids), m = ids.length; for (let a = 0; a < 3; a++) { N[n * 6 + a] = lo[a]; N[n * 6 + 3 + a] = hi[a]; } let best = m * half(lo, hi), cut = 0, bySide = null;
+    if (m > 1) for (let ax = 0; ax < 3; ax++) { const s = [...ids].sort((p, q) => (B[p * 6 + ax] + B[p * 6 + 3 + ax]) - (B[q * 6 + ax] + B[q * 6 + 3 + ax]) || p - q), grow = (l, h, i) => { for (let a = 0; a < 3; a++) { l[a] = Math.min(l[a], B[i * 6 + a]); h[a] = Math.max(h[a], B[i * 6 + 3 + a]); } return half(l, h); };
+      let l = [1e9, 1e9, 1e9], h = [-1e9, -1e9, -1e9]; for (let i = 0; i < m; i++) L[i + 1] = grow(l, h, s[i]) * (i + 1); l = [1e9, 1e9, 1e9]; h = [-1e9, -1e9, -1e9]; for (let i = m - 1; i > 0; i--) { const cost = grow(l, h, s[i]) * (m - i) + L[i] + half(lo, hi) * .9; if (cost < best) { best = cost; cut = i; bySide = s; } } }
+    if (!cut && m <= 4) { K[n] = put; C[n] = m; for (const i of ids) { leafId[put] = i; for (let a = 0; a < 6; a++) leafB[put * 6 + a] = B[i * 6 + a]; put++; } return; }
+    if (!cut) { cut = m >> 1; bySide = ids; } const c = used; used += 2; K[n] = c; C[n] = 0; go(c, bySide.slice(0, cut)); go(c + 1, bySide.slice(cut));
   };
-  go(0, 0, nb);
+  go(0, Array.from({ length: nb }, (_, i) => i));
 }
 
-const stack = new Int32Array(64);
-let hT = 0, hI = -1, hA = 0;
+const stack = new Int32Array(128), stackT = new Float64Array(128);
+let hT = 0, hI = -1, hA = 0, blocker = -1;
 let skip = -1; // a product that has been taken off the shelf
-function trace(ox, oy, oz, dx, dy, dz, tmax, self, any) {
-  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
-  hT = tmax; hI = -1;
-  let sp = 0; stack[sp++] = 0;
-  while (sp) {
-    const n = stack[--sp], k = n * 3;
-    let a = (nodeMin[k] - ox) * ix, b = (nodeMax[k] - ox) * ix, lo = a < b ? a : b, hi = a < b ? b : a;
-    a = (nodeMin[k + 1] - oy) * iy; b = (nodeMax[k + 1] - oy) * iy; if (a > b) { const c = a; a = b; b = c; } if (a > lo) lo = a; if (b < hi) hi = b;
-    a = (nodeMin[k + 2] - oz) * iz; b = (nodeMax[k + 2] - oz) * iz; if (a > b) { const c = a; a = b; b = c; } if (a > lo) lo = a; if (b < hi) hi = b;
-    if (hi < 0 || lo > hi || lo > hT) continue;
-    const cnt = nodeN[n];
-    if (!cnt) { stack[sp++] = nodeA[n]; stack[sp++] = nodeA[n] + 1; continue; }
-    for (let q = nodeA[n], e = q + cnt; q < e; q++) {
-      const id = order[q]; if (id === self || id === skip) continue;
-      const o = id * 6; let ax = 0;
-      a = (B[o] - ox) * ix; b = (B[o + 3] - ox) * ix; lo = a < b ? a : b; hi = a < b ? b : a;
-      a = (B[o + 1] - oy) * iy; b = (B[o + 4] - oy) * iy; if (a > b) { const c = a; a = b; b = c; } if (a > lo) { lo = a; ax = 1; } if (b < hi) hi = b;
-      a = (B[o + 2] - oz) * iz; b = (B[o + 5] - oz) * iz; if (a > b) { const c = a; a = b; b = c; } if (a > lo) { lo = a; ax = 2; } if (b < hi) hi = b;
-      if (lo > hi || hi < 0 || lo < 0 || lo >= hT) continue; // rays that start inside a box ignore it
-      hT = lo; hI = id; hA = ax; if (any) return true;
+function trace(ox, oy, oz, dx, dy, dz, tmax, self) { // the nearest box
+  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9), x0 = ix < 0 ? 3 : 0, y0 = iy < 0 ? 4 : 1, z0 = iz < 0 ? 5 : 2, x1 = 3 - x0, y1 = 5 - y0, z1 = 7 - z0;
+  let best = tmax, id = -1, axis = 0, sp = 0, n = 0;
+  for (;;) {
+    const cnt = C[n];
+    if (cnt) {
+      for (let q = K[n], e = q + cnt; q < e; q++) {
+        const o = q * 6; let ax = 0, lo = (leafB[o + x0] - ox) * ix, hi = (leafB[o + x1] - ox) * ix, a = (leafB[o + y0] - oy) * iy; if (a > lo) { lo = a; ax = 1; } a = (leafB[o + z0] - oz) * iz; if (a > lo) { lo = a; ax = 2; }
+        if (lo < 0 || lo > best) continue; a = (leafB[o + y1] - oy) * iy; if (a < hi) hi = a; a = (leafB[o + z1] - oz) * iz; if (a < hi) hi = a; if (lo > hi) continue; // rays that start inside a box ignore it
+        const b = leafId[q]; if (b === self || b === skip || lo === best && (id < 0 || b > id)) continue; best = lo; id = b; axis = ax;
+      }
+    } else {
+      const l = K[n], o = l * 6; let p = (N[o + x0] - ox) * ix, ph = (N[o + x1] - ox) * ix, a = (N[o + y0] - oy) * iy; if (a > p) p = a; a = (N[o + z0] - oz) * iz; if (a > p) p = a; a = (N[o + y1] - oy) * iy; if (a < ph) ph = a; a = (N[o + z1] - oz) * iz; if (a < ph) ph = a;
+      let r = (N[o + 6 + x0] - ox) * ix, rh = (N[o + 6 + x1] - ox) * ix; a = (N[o + 6 + y0] - oy) * iy; if (a > r) r = a; a = (N[o + 6 + z0] - oz) * iz; if (a > r) r = a; a = (N[o + 6 + y1] - oy) * iy; if (a < rh) rh = a; a = (N[o + 6 + z1] - oz) * iz; if (a < rh) rh = a;
+      const lh = p <= ph && ph >= 0 && p <= best, rr = r <= rh && rh >= 0 && r <= best;
+      if (lh && rr) { if (p <= r) { stack[sp] = l + 1; stackT[sp++] = r; n = l; } else { stack[sp] = l; stackT[sp++] = p; n = l + 1; } continue; }
+      if (lh) { n = l; continue; } if (rr) { n = l + 1; continue; }
     }
+    do { if (!sp) { hT = best; hI = id; hA = axis; return id >= 0; } n = stack[--sp]; } while (stackT[sp] > best);
   }
-  return hI >= 0;
+}
+function blocked(ox, oy, oz, dx, dy, dz, tmax, self) { // anything at all in the way
+  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9), x0 = ix < 0 ? 3 : 0, y0 = iy < 0 ? 4 : 1, z0 = iz < 0 ? 5 : 2, x1 = 3 - x0, y1 = 5 - y0, z1 = 7 - z0; let sp = 0, n = 0;
+  const hit = q => { const o = q * 6; let lo = (leafB[o + x0] - ox) * ix, hi = (leafB[o + x1] - ox) * ix, a = (leafB[o + y0] - oy) * iy; if (a > lo) lo = a; a = (leafB[o + z0] - oz) * iz; if (a > lo) lo = a; if (lo < 0 || lo >= tmax) return false; a = (leafB[o + y1] - oy) * iy; if (a < hi) hi = a; a = (leafB[o + z1] - oz) * iz; if (a < hi) hi = a; if (lo > hi) return false; const b = leafId[q]; return b !== self && b !== skip; };
+  if (blocker >= 0 && hit(blocker)) return true;
+  for (;;) {
+    const cnt = C[n];
+    if (cnt) { for (let q = K[n], e = q + cnt; q < e; q++) if (hit(q)) { blocker = q; return true; } }
+    else {
+      const l = K[n], o = l * 6; let p = (N[o + x0] - ox) * ix, ph = (N[o + x1] - ox) * ix, a = (N[o + y0] - oy) * iy; if (a > p) p = a; a = (N[o + z0] - oz) * iz; if (a > p) p = a; a = (N[o + y1] - oy) * iy; if (a < ph) ph = a; a = (N[o + z1] - oz) * iz; if (a < ph) ph = a;
+      let r = (N[o + 6 + x0] - ox) * ix, rh = (N[o + 6 + x1] - ox) * ix; a = (N[o + 6 + y0] - oy) * iy; if (a > r) r = a; a = (N[o + 6 + z0] - oz) * iz; if (a > r) r = a; a = (N[o + 6 + y1] - oy) * iy; if (a < rh) rh = a; a = (N[o + 6 + z1] - oz) * iz; if (a < rh) rh = a;
+      const lh = p <= ph && ph >= 0 && p < tmax, rr = r <= rh && rh >= 0 && r < tmax;
+      if (lh && rr) { if (p <= r) { stack[sp++] = l + 1; n = l; } else { stack[sp++] = l; n = l + 1; } continue; } if (lh) { n = l; continue; } if (rr) { n = l + 1; continue; }
+    }
+    if (!sp) return false; n = stack[--sp];
+  }
 }
 let near = new Int32Array(4096), nearN = 0; // boxes that touch the patch being lit
 function gather(o, u, v) {
@@ -93,7 +101,7 @@ function direct(x, y, z, nx, ny, nz, S, self) {
       const c = dx * nx + dy * ny + dz * nz; if (c <= 0) continue;
       w = c / (q2 + .012);
       if (!ball) { const cl = -(dx * LT[o + 10] + dy * LT[o + 11] + dz * LT[o + 12]); if (cl <= 0) continue; w *= cl; }
-      if (trace(x, y, z, dx, dy, dz, q - .03, self, true)) continue;
+      if (blocked(x, y, z, dx, dy, dz, q - .03, self)) continue;
       acc += w;
     }
     if (acc) { acc *= LT[o + 16] / s / Math.PI; dr += acc * LT[o + 13]; dg += acc * LT[o + 14]; db += acc * LT[o + 15]; }
@@ -113,7 +121,7 @@ function oneLight(x, y, z, nx, ny, nz) { // one importance-picked shadow ray, fo
   const q2 = lx * lx + ly * ly + lz * lz, q = Math.sqrt(q2), dx = lx / q, dy = ly / q, dz = lz / q, c = dx * nx + dy * ny + dz * nz;
   if (c <= 0) return;
   let w = c / (q2 + .05); if (rect) { const cl = -(dx * LT[o + 10] + dy * LT[o + 11] + dz * LT[o + 12]); if (cl <= 0) return; w *= cl; }
-  if (trace(x, y, z, dx, dy, dz, q - .03, -1, true)) return;
+  if (blocked(x, y, z, dx, dy, dz, q - .03, -1)) return;
   w *= LT[o + 16] * tot / Math.max(pick[l], 1e-6) / Math.PI; w = Math.min(w, 6);
   dr = w * LT[o + 13]; dg = w * LT[o + 14]; db = w * LT[o + 15];
 }
@@ -133,7 +141,7 @@ function indirect(x, y, z, nx, ny, nz, S, self) {
     let dx = (tx * Math.cos(ph) + bx * Math.sin(ph)) * sr + nx * c, dy = (ty * Math.cos(ph) + by * Math.sin(ph)) * sr + ny * c, dz = (tz * Math.cos(ph) + bz * Math.sin(ph)) * sr + nz * c;
     let ox = x, oy = y, oz = z, tr = 1, tg = 1, tb = 1, id = self;
     for (let b = 0; b < BN; b++) {
-      if (!trace(ox, oy, oz, dx, dy, dz, 60, id, false)) { acc4[3] += skyL(dx, dy, dz) * (tr * .3 + tg * .5 + tb * .2); break; }
+      if (!trace(ox, oy, oz, dx, dy, dz, 60, id)) { acc4[3] += skyL(dx, dy, dz) * (tr * .3 + tg * .5 + tb * .2); break; }
       const k = hI * 3, ax = hA; tr *= ALB[k]; tg *= ALB[k + 1]; tb *= ALB[k + 2];
       const mx = ax === 0 ? -Math.sign(dx) : 0, my = ax === 1 ? -Math.sign(dy) : 0, mz = ax === 2 ? -Math.sign(dz) : 0;
       ox += dx * hT + mx * .004; oy += dy * hT + my * .004; oz += dz * hT + mz * .004; id = -1;

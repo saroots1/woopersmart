@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wooper's Mart: Pokémon boxes, trading cards and collectables</title>
+<meta name="description" content="An Australian shop for sealed Pokémon, other trading cards and collectables, sold through eBay. Swim down through everything in stock.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3fdcd8">
+<link rel="icon" href="../../mark.svg">
+<link rel="stylesheet" href="style.css">
+<script>try{if(frameElement&&parent.martPond)document.documentElement.classList.add('hosted')}catch(e){}</script>
+<script>try{window.WOOPER=parent.WOOPER}catch(e){}if(parent===window)location.replace('../../#pond')</script>
+<script src="build.js"></script>
+</head>
+<body>
+<a class="skip" href="#list" data-open-list>Skip to the full list</a>
+<canvas id="pond" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Wooper's Mart, back to the top"><img src="../../mark.svg" width="44" height="44" alt=""><span>Wooper's Mart</span></a>
+  <button class="pill" type="button" data-open-list>See everything<span class="n" data-count></span></button>
+</header>
+
+<main id="top">
+  <section class="hero" id="hero">
+    <h1><span>Wooper's</span> <span>Mart</span></h1>
+    <div class="floats" aria-hidden="true"></div>
+    <div class="intro">
+      <p class="lead">Sealed Pokémon, other trading cards and a few good toys, all adrift in one pond.</p>
+      <p class="hint"><span class="fine">Stir the water. Pick something up. Then scroll to dive in.</span><span class="coarse">Drag a finger through the water, then scroll to dive in.</span></p>
+    </div>
+  </section>
+  <section class="plunge" id="plunge"><p>The deeper you swim, the higher the price.</p></section>
+  <div id="dive"></div>
+  <script>POND.build()</script>
+  <section class="bottom" id="bottom">
+    <div class="end">
+      <h2>That's the bottom of the pond.</h2>
+      <p>Everything here is in stock now and sold through our eBay store, with eBay checkout on every order. 2.6K+ items sold and 100% positive feedback (December 2026).</p>
+      <p class="acts"><a class="pill" href="https://www.ebay.com.au/str/woopersmart">Visit the eBay store</a> <button class="plain" type="button" data-up>Swim back up</button></p>
+    </div>
+    <footer>Independent seller, not affiliated with or endorsed by eBay, Nintendo, Creatures, GAME FREAK, The Pokémon Company or any other brand shown. Trademarks belong to their owners.</footer>
+  </section>
+</main>
+
+<div class="gauge" aria-hidden="true"><i class="line"></i><b class="bead"><span></span></b></div>
+<div class="tag" aria-hidden="true"><b></b><span></span></div>
+
+<dialog id="list" aria-labelledby="list-h">
+  <div class="sheet">
+    <div class="sheet-top"><h2 id="list-h">Everything in stock</h2><button class="pill" type="button" data-close>Close</button></div>
+    <div id="rows"></div>
+    <p class="sheet-end">Each one opens its eBay listing. Prices are in Australian dollars.</p>
+  </div>
+</dialog>
+
+<noscript><p class="noscript">The pond needs JavaScript. Everything we sell is at <a href="https://www.ebay.com.au/str/woopersmart">our eBay store</a>.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -118,6 +118,62 @@ export function unit(w, p, f, { L, D, base, rows, H, top, sign, bay = 0, col = C
   return { ...f, bx, fc };
 }
 
+/* ---------- the other times of year (season.js names them): all on the front, and nothing before the sign, the window or the door ---------- */
+const brass = { col: C.brass, mat: 10, rough: .25 };
+// a cord on three little posts that stand on the cornice, above the sign. Hands back the height of the cord at x
+function cord(s, y, sag) {
+  for (const x of [-2.88, 0, 2.88]) { rod(s, [x, 3.45, .17], [x, y + .03, .17], .014, brass, 6); s.mesh(new T.SphereGeometry(.028, 8, 6), M(x, y + .045, .17), brass); }
+  const at = x => { const k = Math.abs(x) / 2.88; return y - sag * 4 * k * (1 - k); };
+  for (let i = 0; i < 48; i++) { const a = -2.88 + i * .12; rod(s, [a, at(a), .17], [a + .12, at(a + .12), .17], .006, { col: C.cream, nolight: true }, 4); }
+  return at;
+}
+function lantern(s, w, x, top, z, k) { // red paper on brass caps, hung from `top`; k is its size
+  const h = .105 * k, y = top - .055 * k - h, pts = [[.06, -1], [.105, -.76], [.132, -.3], [.132, .3], [.105, .76], [.06, 1]].map(p => new T.Vector2(p[0] * k, p[1] * h));
+  for (let i = 0; i < 12; i++) s.mesh(new T.LatheGeometry(pts, 2, i * Math.PI / 6, Math.PI / 6), M(x, y, z), { col: i % 2 ? '#d61c2c' : '#a80f24', mat: 6, emit: i % 2 ? 1.7 : 1.3, p: 1, nolight: true }); // ribbed, like folded paper
+  rod(s, [x, top, z], [x, y + h, z], .005 * k, { col: C.cream, nolight: true }, 4);
+  for (const q of [-1, 1]) s.mesh(cyl(.066 * k, .066 * k, .034 * k, 12), M(x, y + q * (h + .012 * k), z), brass);
+  s.mesh(cyl(.034 * k, .011 * k, .09 * k, 8), M(x, y - h - .075 * k, z), { col: '#ffc24a', mat: 6, emit: 1.3, p: 1, nolight: true });
+  w.glow([x, y, z + .05], .85 * k, '#ff5436', .3, 1);
+}
+function balloons(s, x0, side) { // a bunch on a hook at each end of the sign board, above the awning, where a phone still sees it
+  const z = .37; rod(s, [x0, 2.6, .04], [x0, 2.6, .2], .012, brass, 6);
+  [[-.13, 2.86, -.01, C.teal], [.15, 2.95, .03, C.butter], [-.02, 3.12, .08, C.rasp], [-.15, 3.3, 0, C.cream], [.13, 3.32, .02, C.pink], [-.01, 3.5, .03, C.tealL]].forEach(([dx, y, dz, col]) => {
+    const x = x0 + side * dx; s.mesh(new T.SphereGeometry(.15, 18, 12), M(x, y, z + dz, 0, 0, 0, 1, 1.2, 1), { col, rough: .12 });
+    s.mesh(cyl(.036, .006, .04, 8), M(x, y - .19, z + dz), { col, rough: .3 }); rod(s, [x0, 2.6, .2], [x, y - .2, z + dz], .0035, { col: C.cream, nolight: true }, 3); });
+}
+function pumpkin(s, w, x, z, r, yaw) { // carved, with a candle's light behind the face
+  const rib = a => .9 + .1 * Math.sqrt(Math.abs(Math.cos(a * 4))), m = M(x, r * .76, z, 0, yaw), g = new T.SphereGeometry(r, 40, 14), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const f = rib(Math.atan2(P.getX(i), P.getZ(i))); P.setXYZ(i, P.getX(i) * f, P.getY(i) * .8 * f, P.getZ(i) * f); } g.computeVertexNormals();
+  s.mesh(g, m, { col: '#e56a12', rough: .42 }); rod(s, [x, r * 1.45, z], [x + r * .12, r * 1.83, z], r * .09, { col: '#54702f', rough: .7 }, 7);
+  // the face lies on the skin: each corner, in units of r, is pushed out to where the pumpkin's surface is
+  const on = (u, v) => { const n = Math.sqrt(Math.max(0, 1 - u * u - v * v)), f = rib(Math.atan2(u, n)) * r * 1.025; return [u * f, v * f * .8, n * f]; };
+  const at = [], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], cut = (a, b, c, deep) => { if (!deep) { at.push(...on(...a), ...on(...b), ...on(...c)); return; } const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); cut(a, ab, ca, deep - 1); cut(ab, b, bc, deep - 1); cut(ca, bc, c, deep - 1); cut(ab, bc, ca, deep - 1); };
+  for (const q of [-1, 1]) { const a = [q * .55, .12], b = [q * .14, .1], c = [q * .34, .48]; cut(...(q < 0 ? [a, b, c] : [b, a, c]), 2); }
+  cut([-.1, -.12], [.1, -.12], [0, .07], 1);
+  const lip = i => { const u = -.64 + i * .16, k = (u / .64) ** 2; return [[u, -.25 + .2 * k - (i % 2 ? .1 : 0)], [u, -.56 + .46 * k + (i % 2 ? 0 : .06) * (1 - k)]]; }; // teeth above and below
+  for (let i = 0; i < 8; i++) { const [a, b] = lip(i), [c, d] = lip(i + 1); cut(b, d, c, 1); cut(b, c, a, 1); }
+  const face = new T.BufferGeometry(); face.setAttribute('position', new T.BufferAttribute(new Float32Array(at), 3)); face.computeVertexNormals();
+  s.mesh(face, m, { col: '#ffcf52', mat: 6, emit: 2.6, p: 1, nolight: true });
+  w.glow([x + Math.sin(yaw) * (r + .04), r * .72, z + Math.cos(yaw) * (r + .04)], r * 3.4, '#ff8a22', .26, 1); w.occ(x - r * .6, 0, z - r * .6, x + r * .6, r * 1.2, z + r * .6, '#e56a12');
+}
+const DRESS = {
+  lunar(s, w) { // a row of lanterns over the sign and a smaller one each side of the door
+    const at = cord(s, 3.99, .06); for (let i = 0; i < 10; i++) { const x = (i < 5 ? -2.88 : 0) + (i % 5 + .5) * .576; lantern(s, w, x, at(x), .17, 1.14); }
+    for (const x of [.65, 2.15]) { rod(s, [x, 2.07, 0], [x, 2.07, .14], .011, brass, 6); lantern(s, w, x, 2.07, .13, .76); }
+  },
+  pokemonday(s, w) { // bunches of balloons either side of the sign and a string of little flags along the top. Nobody's trademark, and no words
+    const at = cord(s, 3.9, .1);
+    for (let i = 0; i < 24; i++) { const x = -2.88 + (i + .5) * .24, t = new T.BufferGeometry(); t.setAttribute('position', new T.BufferAttribute(new Float32Array([x, at(x) - .25, .185, x + .1, at(x + .1), .185, x - .1, at(x - .1), .185]), 3)); t.computeVertexNormals(); s.mesh(t, null, { col: FLAGS[i % 5], rough: .85 }); }
+    balloons(s, -2.5, -1); balloons(s, 2.5, 1);
+  },
+  halloween(s, w) { // three pumpkins by the door and a string of orange and plum bulbs
+    const at = t => { const k = t * 6 % 1; return new V3(-2.88 + t * 5.76, 3.435 - .22 * k * (1 - k), .235); };
+    for (let i = 0; i < 48; i++) rod(s, at(i / 48).toArray(), at((i + .9999) / 48).toArray(), .005, { col: C.dark, nolight: true }, 4);
+    for (let i = 0; i < 20; i++) { const q = at((i + .5) / 20), c = i % 2 ? '#a24fd6' : '#ff8c1a'; s.mesh(new T.SphereGeometry(.037, 10, 7), M(q.x, q.y - .04, q.z, 0, 0, 0, 1, 1.3, 1), { col: c, mat: 6, emit: 3.2, p: 1, nolight: true }); w.glow([q.x, q.y - .04, q.z + .02], .34, c, .34, 1); }
+    pumpkin(s, w, 2.22, .92, .25, -.3); pumpkin(s, w, 2.62, 1.17, .17, -.55); pumpkin(s, w, .54, .74, .18, -.1);
+  },
+};
+const FLAGS = [C.rasp, C.butter, C.tealL, C.pink, C.cream];
 /* ---------- the building ---------- */
 export async function buildShop(w, uv, opt) {
   await breathe();
@@ -225,6 +281,7 @@ export async function buildShop(w, uv, opt) {
     for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, r = .155 + .018 * Math.sin(i * 2.7); s.mesh(new T.IcosahedronGeometry(.045 + .012 * Math.sin(i * 4.1), 1), M(2.41 + Math.cos(a) * r, 1.93 + Math.sin(a) * r, .075), { col: i % 3 ? '#2f7a55' : '#3f9166', mat: 9, rough: .8 }); if (i % 5 === 0) s.mesh(new T.SphereGeometry(.024, 10, 8), M(2.41 + Math.cos(a) * .16, 1.93 + Math.sin(a) * .16, .13), { col: i % 2 ? C.butter : C.rasp, rough: .15 }); }
     for (const q of [-1, 1]) s.mesh(new T.SphereGeometry(.055, 12, 8), M(2.41 + q * .055, 1.785, .125, 0, 0, q * .4, 1.2, .6, .5), { col: C.rasp, rough: .4 }); s.mesh(new T.SphereGeometry(.024, 10, 8), M(2.41, 1.785, .15), { col: C.rasp, rough: .3 });
   }
+  else if (DRESS[opt.season]) DRESS[opt.season](w.part('season', 0), w);
   /* side and back walls */
   await breathe();
   const sh = w.part('shell', 1), wl = w.part('shellL', 1), wr = w.part('shellR', 1), side = s => s < 0 ? wl : wr, ZC = -.92, clap = { col: C.sky, mat: 11, rough: .8, den: 7 };
@@ -273,17 +330,34 @@ export async function buildShop(w, uv, opt) {
 
   /* counter, dressed */
   await breathe();
-  const k = w.part('counter', 2), cz = -4.62, cy = .86; k.box(-1.15, .07, cz - .25, .5, cy - .05, cz + .22, { col: C.rasp, rough: .3, bounce: C.rasp }); k.box(-1.1, 0, cz - .2, .45, .07, cz + .16, { col: C.dark }); k.box(-1.2, cy - .05, cz - .3, .55, cy, cz + .28, { col: C.honey, mat: 1, rough: .3, den: 30 }); k.box(-1.09, .16, cz + .22, .44, .74, cz + .235, { col: C.pink, mat: 2, p: .1, rough: .15, den: 18, occ: false });
+  const k = w.part('counter', 2), cz = -4.62, cy = .86; k.box(-1.47, .07, cz - .25, .5, cy - .05, cz + .22, { col: C.rasp, rough: .3, bounce: C.rasp }); k.box(-1.42, 0, cz - .2, .45, .07, cz + .16, { col: C.dark }); k.box(-1.52, cy - .05, cz - .3, .55, cy, cz + .28, { col: C.honey, mat: 1, rough: .3, den: 30 }); k.box(-1.41, .16, cz + .22, .44, .74, cz + .235, { col: C.pink, mat: 2, p: .1, rough: .15, den: 18, occ: false });
   await breathe();
   { const x = .27, z2 = cz; k.box(x - .2, cy, z2 - .15, x + .2, cy + .13, z2 + .17, { col: C.mint, rough: .3 }); k.box(x - .18, cy + .13, z2 - .13, x + .18, cy + .22, z2 + .02, { col: C.mint, rough: .3 }); k.box(x - .13, cy + .22, z2 - .08, x + .13, cy + .34, z2 - .02, { col: C.mint, rough: .3 }); k.face([x - .115, cy + .232, z2 - .017], [.23, 0, 0], [0, .1, 0], { uv: uv.till, mat: 8, emit: .7, flat: true, den: 5 }); for (let i = 0; i < 12; i++) k.box(x - .14 + (i % 4) * .075, cy + .13, z2 + .035 + (i / 4 | 0) * .042, x - .09 + (i % 4) * .075, cy + .145, z2 + .067 + (i / 4 | 0) * .042, { col: i === 3 ? C.rasp : C.cream, den: 8, occ: false }); k.face([x - .16, cy + .015, z2 + .173], [.15, 0, 0], [0, .15, 0], { uv: uv.note, mat: 5, flat: true, den: 14 }); }
   await breathe();
-  k.box(-.46, cy, cz + .03, -.08, cy + .015, cz + .13, { col: C.brass, den: 10 }); k.face([-.46, cy + .015, cz + .1], [.38, 0, 0], [0, .271, -.05], { uv: uv.facts, mat: 5, flat: true, den: 20 }); k.face([-.08, cy + .015, cz + .095], [-.38, 0, 0], [0, .271, -.05], { col: C.kraft, den: 8, flat: true });
+  const [fx, fy] = opt.delivery ? [1.19, -.3] : [0, 0]; // with a delivery the facts card stands on the parcels beside the counter
+  k.box(-.46 + fx, cy + fy, cz + .03, -.08 + fx, cy + fy + .015, cz + .13, { col: C.brass, den: 10 }); k.face([-.46 + fx, cy + fy + .015, cz + .1], [.38, 0, 0], [0, .271, -.05], { uv: uv.facts, mat: 5, flat: true, den: 20 }); k.face([-.08 + fx, cy + fy + .015, cz + .095], [-.38, 0, 0], [0, .271, -.05], { col: C.kraft, den: 8, flat: true });
+  await breathe();
+  if (opt.delivery) { // new things arrive in a box, open at the top. Its flaps are delivery.js's
+    const B = out.box = { x: -.26, y: cy, z: -4.64, w: .34, h: .24, d: .34 }, p = w.part('delivery', 2), x = B.w / 2, z = B.d / 2, t = .012; p.m = M(B.x, B.y, B.z); // it hops, so it is a thing of its own
+    const wall = (x0, y0, z0, x1, y1, z1) => p.box(x0, y0, z0, x1, y1, z1, { col: C.kraft, rough: .8, den: 30, occ: false, self: w.occ(B.x + x0, B.y + y0, B.z + z0, B.x + x1, B.y + y1, B.z + z1, C.kraft) });
+    wall(-x, 0, -z, x, t, z); wall(-x, t, z - t, x, B.h, z); wall(-x, t, -z, x, B.h, t - z); wall(-x, t, t - z, t - x, B.h, z - t); wall(x - t, t, t - z, x, B.h, z - t);
+    p.face([-.075, .055, z + .003], [.15, 0, 0], [0, .1, 0], { uv: uv.parcel, mat: 5, flat: true, den: 24 });
+  }
   await breathe();
   { const di = w.part('ding', 2); di.m = M(.0, cy, cz + .16); out.ding = [0, cy, cz + .16]; di.mesh(lathe([[0, 0], [.07, 0], [.07, .015], [.062, .02], [.058, .045], [.035, .068], [.008, .074], [.008, .085], [0, .087]], 22), null, { col: C.brass, mat: 10, rough: .12 }); }
   await breathe();
-  parcel(k, -.84, cy, cz - .02, .42, .17, .32, uv.parcel); parcel(k, -.82, cy + .17, cz - .03, .28, .09, .24); k.mesh(new T.TorusGeometry(.05, .022, 8, 22), M(-.58, cy + .022, cz + .14, Math.PI / 2), { col: '#e9cf9e', rough: .3 });
+  out.book = [-.985, cy + .001, cz - .235]; // the pop-up book lies here: the middle of its fold
   await breathe();
   parcel(k, .93, 0, cz + .0, .52, .34, .4, uv.parcel); parcel(k, .92, .34, cz - .02, .36, .22, .3, uv.parcel);
+  await breathe();
+  if (opt.today) { // today's parcel, on a crate in front of the pile. Its lid, string and torn paper are paper.js's
+    const X = .98, Z = -4.12, P = out.today = { x: X, y: .16, z: Z, w: .38, h: .245, d: .3 };
+    k.box(X - .23, 0, Z - .19, X + .23, P.y, Z + .19, { col: C.honey, mat: 1, rough: .45, den: 26 });
+    for (const y of [.045, .105]) k.box(X - .215, y, Z + .19, X + .215, y + .01, Z + .192, { col: '#6d4a35', occ: false, den: 8, flat: true }); // the gaps between its boards
+    for (const x of [-.215, .185]) k.box(X + x, 0, Z + .19, X + x + .03, P.y, Z + .198, { col: C.honey, mat: 1, occ: false, den: 14 });
+    const p = w.part('today', 2), x = P.w / 2, z = P.d / 2; p.m = M(X, P.y, Z); // it hops
+    p.box(-x, 0, -z, x, P.h, z, { col: '#ad7a4c', rough: .8, den: 30, skip: 'T', occ: false, self: w.occ(X - x, P.y, Z - z, X + x, P.y + P.h, Z + z, '#ad7a4c') }); // browner than the pile behind it
+  }
   /* clock, bunting, umbrellas, stool */
   await breathe();
   const b = w.part('bits', 2); b.mesh(cyl(.21, .21, .05, 36).rotateX(Math.PI / 2), M(-1.75, 2.52, -.19), { col: C.rasp, rough: .3 }); // over the window, inside

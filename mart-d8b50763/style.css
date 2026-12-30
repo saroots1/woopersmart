@@ -1,0 +1,299 @@
+/* Latin only, from Google Fonts (SIL Open Font License, see fonts/). Their full stylesheet is 457 rules and stalls the first paint. */
+@font-face{font-family:"Bagel Fat One";src:url(fonts/bagel.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Yusei Magic";src:url(fonts/yusei.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Zen Maru Gothic";font-weight:500;src:url(fonts/zenmaru-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Zen Maru Gothic";font-weight:700;src:url(fonts/zenmaru-700.woff2) format("woff2");font-display:swap}
+:root{--ink:#0b3d47;--teal:#12616a;--rasp:#c92a52;--pink:#ef8b9d;--butter:#ffd984;--paper:#fff8ef;--dusk:#2b2750;--sky:#b9dbe6;
+  --sign:"Bagel Fat One",system-ui,sans-serif;--text:"Zen Maru Gothic",system-ui,sans-serif;--hand:"Yusei Magic",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{background:var(--dusk);-webkit-text-size-adjust:100%}
+body{font:500 17px/1.5 var(--text);color:var(--ink);overflow-x:clip}
+a{color:inherit}img{display:block}
+/* dark, light, dark: one of them shows on any surface */
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px #04262e,0 0 0 8px #04262e;border-radius:6px}
+.wrap{width:min(1240px,100% - 48px);margin-inline:auto}
+.skip{position:fixed;left:16px;top:-60px;z-index:50;background:var(--butter);padding:10px 16px;border-radius:8px}.skip:focus{top:12px}
+
+/* the street, before the lights come on */
+#stage{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:0;opacity:0;touch-action:pan-y;-webkit-tap-highlight-color:transparent;display:none}
+.gl #stage{display:block}.drawn #stage{opacity:1}.holding #stage{cursor:grab}
+#walk{position:relative;z-index:1;min-height:100vh;pointer-events:none}
+/* the whole walk is reserved from the first paint; app.js fits its shots to this, never the other way round */
+.gl:not(.still) #walk{height:1125vh}
+@media (max-aspect-ratio:17/20){.gl:not(.still) #walk{height:1207vh}}
+/* Until the shop is drawn: a picture of it with the lights off, the sign trying to come on, and the last of the rain. It lies over the canvas and only
+   fades once there is something finished underneath, so there is never a dark moment. */
+#walk::before,#walk::after{content:"";position:absolute;inset:0 0 auto;height:100vh;height:100lvh;z-index:-1;background:#4d4583 url(dark-wide.jpg) 8% 50%/cover no-repeat;transition:opacity .8s,visibility 0s .8s}
+#walk::after{background-color:#0000;background-image:url(sign-wide.webp);opacity:0;animation:try 3.4s .5s infinite}
+.gl:not(.still) #walk::before,.gl:not(.still) #walk::after{position:fixed}
+.nogl #walk::after,.still #walk::after{display:none}
+.drawn #walk::before,.drawn #walk::after{opacity:0;visibility:hidden;animation:none}
+@keyframes try{0%,8%,13%,34%,39%,100%{opacity:0}9%,12%{opacity:.55}35%,38%{opacity:.4}44%,62%{opacity:.75}66%{opacity:.12}}
+@media (max-aspect-ratio:17/20){#walk::before{background-image:url(dark-tall.jpg);background-position:50% 12%}#walk::after{background-image:url(sign-tall.webp);background-position:50% 12%}}
+#rain{position:fixed;inset:0;z-index:-1;overflow:hidden;transition:opacity 1.6s,visibility 0s 1.6s}.drawn #rain{opacity:0;visibility:hidden}.nogl #rain,.still #rain{display:none}
+#rain::before{content:"";position:absolute;inset:-260px -10% -10%;rotate:5deg;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='270' height='240' stroke='%23d9d2ff' stroke-linecap='round'%3E%3Cpath d='M20 12v34M112 70v42M205 26v30M66 150v38M160 178v34M248 128v40' stroke-opacity='.17'/%3E%3Cpath d='M88 20v22M184 104v26M30 196v24M228 206v22' stroke-opacity='.3'/%3E%3C/svg%3E");animation:rain .62s linear infinite}
+.drawn #rain::before{animation-play-state:paused}
+@keyframes rain{from{transform:translateY(0)}to{transform:translateY(240px)}}
+#hello{position:sticky;top:0;height:100vh;height:100svh;padding:clamp(96px,17vh,170px) clamp(20px,4.4vw,72px) 40px;color:var(--paper);display:flex;flex-direction:column;align-items:flex-start}
+#hello{transition:opacity .2s}.holding #hello{opacity:0!important}
+#hello h1{font:400 clamp(38px,4.5vw,70px)/1.02 var(--sign);max-width:6.6em;letter-spacing:-.005em;text-wrap:balance}
+#hello p{max-width:19em;margin-top:18px;font-size:clamp(16px,1.25vw,19px);text-shadow:0 1px 14px rgba(24,20,50,.5)}
+/* what came in since they were last here: a butter ticket that can be read on the dark street and tapped */
+#hello .news{pointer-events:auto;display:flex;align-items:center;min-height:44px;max-width:15em;text-wrap:balance;margin-top:14px;padding:8px 15px;background:var(--butter);color:#51310c;font-weight:700;font-size:16px;line-height:1.3;border-radius:8px;text-decoration:none;box-shadow:0 8px 24px rgba(30,16,30,.35)}#hello .news:hover{text-decoration:underline;text-underline-offset:4px}#hello .news[hidden]{display:none}.holding #hello .news{visibility:hidden}
+.isnew{display:inline-block;background:var(--rasp);color:#fff;font-size:12px;line-height:1;padding:4px 7px;border-radius:4px;vertical-align:1px}
+:is(#ticket,#slip) .from{font-size:14px;line-height:1.3;color:var(--teal);margin-bottom:6px}
+#hello .cue{margin-top:auto;font:400 21px/1.2 var(--hand);color:var(--butter);text-shadow:0 1px 10px rgba(20,16,44,.8)}
+
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+#ding{position:fixed;left:0;top:0;z-index:5;font:400 34px/1 var(--hand);color:#51310c;background:var(--butter);padding:9px 15px;border-radius:5px;opacity:0;pointer-events:none}
+#ding.on{animation:ding .95s cubic-bezier(.2,.8,.3,1)}@keyframes ding{0%{opacity:0;translate:-50% 0;rotate:-10deg;scale:.5}18%{opacity:1;translate:-50% -30px;rotate:5deg;scale:1.08}34%{rotate:-4deg;scale:1}70%{opacity:1}100%{opacity:0;translate:-50% -58px;rotate:2deg}}
+header{position:absolute;inset:0 0 auto;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,4.4vw,72px);color:var(--paper)}
+.name{display:flex;gap:9px;align-items:center;font:400 20px/1 var(--sign);text-decoration:none;background:var(--paper);color:var(--rasp);border-radius:11px;padding:5px 15px 5px 7px;min-height:52px;white-space:nowrap}
+nav{display:flex;gap:0;align-items:center;background:var(--paper);color:var(--ink);border-radius:11px;padding:4px}
+nav a{display:flex;align-items:center;min-height:44px;white-space:nowrap;padding:0 13px;text-decoration:none;font-weight:700;font-size:16px;border-radius:9px}nav a[hidden]{display:none}nav a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+nav .all{background:var(--butter);margin-left:6px}
+.gl:not(.still) header{transition:transform .25s}.past:not(.still) header:not(:focus-within){transform:translateY(-110%)}
+.gl:not(.still) header{position:fixed;pointer-events:none}.gl:not(.still) header a{pointer-events:auto}
+
+#hint{position:fixed;z-index:4;left:clamp(16px,4.4vw,72px);top:88px;transform:translate(0,-12px);font:400 20px/1 var(--hand);background:var(--butter);color:#51310c;padding:12px 18px;border-radius:4px;opacity:0;transition:.35s;pointer-events:none;box-shadow:0 8px 24px rgba(30,16,30,.35)}
+.hinting #hint{opacity:1;transform:rotate(-1.2deg)}
+#tip{position:fixed;left:0;top:0;z-index:7;width:270px;background:var(--paper);border-radius:7px;padding:10px 13px;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 10px 28px rgba(20,12,30,.4);font-size:15px;line-height:1.3;display:grid;gap:4px}
+#tip.on{opacity:1}#tip strong{font:400 25px/1 var(--sign);color:var(--rasp)}
+
+/* the pop-up book: a frame over the shop, see door.js */
+#book{position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:20;opacity:0;visibility:hidden;pointer-events:none;background:none;color-scheme:normal}
+.inbook{overflow:hidden}
+/* the pond out the back: a second frame, see outback.js. Water coloured while it is on its way */
+#outback{position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:21;background:#3fdcd8;color-scheme:normal}
+#openbook,#openbox,#openparcel,#openpond{position:fixed;z-index:4;left:50%;bottom:max(34px,env(safe-area-inset-bottom));translate:-50% 26px;font:400 25px/1 var(--sign);color:#fff;background:var(--rasp);padding:17px 28px 18px;min-height:58px;white-space:nowrap;border-radius:12px;opacity:0;visibility:hidden;transition:opacity .25s,translate .35s cubic-bezier(.2,1.5,.4,1),visibility 0s .3s;box-shadow:0 10px 30px rgba(30,10,30,.45)}
+#openbook:hover,#openbox:hover,#openparcel:hover,#openpond:hover{background:#ab1d42;text-decoration:none}.atbook #openbook,.atbox #openbox,.atpaper #openparcel,.atpond #openpond{opacity:1;visibility:visible;translate:-50% 0;transition-delay:0s}.opening #openbook{opacity:.75}
+#openparcel,#openpond{white-space:normal;width:max-content;max-width:calc(100% - 28px);line-height:1.15;text-align:center}
+.ways{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}#stock .ways .sub{margin:0}.ways button{line-height:1.25;padding-block:8px}
+.asbook button,.aspond button{background:var(--teal);color:var(--paper);padding:0 20px;min-height:48px;border-radius:9px}.asbook button:hover,.aspond button:hover{background:#0b4a52;text-decoration:none}
+.nobook :is(#openbook,.asbook){display:none}
+/* no pond: it would not load or the shelves are empty. The walk's button also goes once they are past the walk */
+.nopond :is(#openpond,.aspond),.past #openpond,.holding #openpond{display:none}
+.nogl #openbox,.still #openbox{display:none}
+.past #openparcel,.holding #openparcel,.nogl #openparcel,.still #openparcel{display:none}
+.papersorry :is(#openbook,#openbox,#openpond){display:none}
+.nogl #openpond,.still #openpond{display:none}
+
+/* the ticket for whatever is in your hand */
+:is(#ticket,#slip){position:fixed;z-index:8;right:clamp(20px,7vw,130px);top:50%;width:min(370px,calc(100% - 32px));background:var(--paper);border-radius:10px;padding:46px 28px 22px;transform:translate(40px,-50%) rotate(5deg);opacity:0;visibility:hidden;transform-origin:50% -80px;transition:transform .3s,opacity .2s,visibility 0s .3s;box-shadow:0 24px 60px rgba(16,8,28,.45)}
+:is(#ticket,#slip)::before{content:"";position:absolute;left:50%;top:15px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#53405c;box-shadow:0 0 0 5px var(--pink)}
+#ticket.up{visibility:visible;opacity:1;transform:translate(0,-50%);transition:opacity .2s;animation:swing 1.15s cubic-bezier(.3,.7,.4,1) .06s both}
+@keyframes swing{0%{transform:translate(26px,-50%) rotate(7deg);opacity:0}22%{opacity:1}38%{transform:translate(0,-50%) rotate(-2.4deg)}64%{transform:translate(0,-50%) rotate(1deg)}100%{transform:translate(0,-50%)}}
+:is(#ticket,#slip) h2{font:700 20px/1.3 var(--text);text-wrap:pretty}
+:is(#ticket,#slip) .line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0 18px}
+:is(#ticket,#slip) .cost{font:400 58px/1 var(--sign);color:var(--rasp)}
+:is(#ticket,#slip) .sold{font-size:13px;line-height:1.3;color:var(--teal);margin:-12px 0 14px;text-wrap:balance}
+.flag{font:400 19px/1 var(--hand);background:var(--butter);color:#51310c;padding:8px 11px;border-radius:4px;transform:rotate(-3deg)}.flag[hidden]{display:none}
+.buy{display:block;text-align:center;background:var(--rasp);color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:15px;border-radius:9px}.buy:hover{background:#ab1d42}
+:is(#ticket,#slip) .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+button{font:700 16px/1 var(--text);color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 8px;border-radius:8px}button:hover{text-decoration:underline;text-underline-offset:4px}
+.steps button{font-size:30px;width:44px;padding:0 0 5px}.steps button:hover{background:#f3e3d6;text-decoration:none}
+
+/* what a link promised (its ticket never keeps a swipe to itself: that would leave them on a shop they cannot walk), while the shop is still on its way (early.js): the ticket where the shop's own will stand, the picture where the
+   thing will be held, and the welcome words out of the way until it is closed */
+#early{position:fixed;inset:0;z-index:8;pointer-events:none}.early #hello{visibility:hidden;opacity:0!important;transition:none}
+#early #slip{visibility:visible;opacity:1;transition:none;transform:translate(0,-50%);pointer-events:auto;max-height:calc(100% - 32px);overflow-y:auto}
+#early .pic{position:absolute;left:clamp(20px,4.4vw,72px);right:calc(clamp(20px,7vw,130px) + min(370px,100% - 32px) + 24px);top:104px;bottom:32px}
+/* a still pool of shade behind it: a drop-shadow filter was redrawn with the rain and held the shop up */
+#early .pic{background:radial-gradient(closest-side,rgba(14,9,32,.6),rgba(14,9,32,0))}
+.pic>*{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%}
+.pic img{width:auto;height:auto;object-fit:contain}.pic .photo{border:8px solid #fff;border-radius:4px}.pic .blank{width:min(200px,100%);height:min(260px,100%);font-size:16px}
+.soon{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;text-align:center;font-size:13px;line-height:1.3;color:var(--teal);text-wrap:balance}
+#slip .row{justify-content:flex-start;gap:8px}#slip .row .soon{flex:1;min-width:0;margin:0}
+#slip.asking .pguess{margin-top:8px}
+.parting{position:fixed;z-index:7;margin:0;pointer-events:none;object-fit:contain;animation:part .4s .3s forwards}.parting.photo{border:8px solid #fff;border-radius:4px}@keyframes part{to{opacity:0}}
+/* the ticket was on the screen already: it does not swing in a second time */
+#ticket.up.settled{animation:none;transition:none}
+
+/* everything on the shelves */
+#stock{position:relative;z-index:3;background:var(--sky);padding:118px 0 90px;scroll-margin-top:-40px}
+.valance{position:absolute;inset:0 0 auto;height:64px;background:repeating-linear-gradient(90deg,var(--rasp) 0 46px,var(--paper) 46px 92px);-webkit-mask:radial-gradient(circle at 23px 41px,#000 22.5px,#0000 23px) 0 0/46px 64px repeat-x,linear-gradient(#000 0 0) 0 0/100% 41px no-repeat;mask:radial-gradient(circle at 23px 41px,#000 22.5px,#0000 23px) 0 0/46px 64px repeat-x,linear-gradient(#000 0 0) 0 0/100% 41px no-repeat}
+#stock::before{content:"";position:absolute;inset:0 0 auto;height:110px;background:linear-gradient(rgba(11,61,71,.38),transparent)}
+#stock h2{font:400 clamp(36px,5vw,68px)/1 var(--sign);position:relative}
+#stock .sub{margin-top:14px;max-width:44em}
+/* today's pick, see list.js: one quiet line that a thumb can still hit */
+#stock .todays{margin-top:4px}.todays a{display:inline-block;max-width:100%;padding:11px 0;line-height:22px;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:4px}.todays a:hover{text-decoration-thickness:2px}
+.aisle{margin-top:46px;scroll-margin-top:90px}.nogl .aisle,.still .aisle{scroll-margin-top:16px}.aisle h3{display:inline-block;background:var(--teal);color:var(--paper);font:400 25px/1 var(--sign);padding:13px 22px 14px;border-radius:9px 9px 0 0}
+.assort button{background:var(--teal);color:var(--paper);padding:0 20px;min-height:48px;border-radius:9px}.assort button:hover{background:#0b4a52;text-decoration:none}
+.shelf{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));background:var(--teal);border-radius:0 12px 12px 12px;overflow:hidden}
+/* the simple list: no shelf sign above it, so it makes its own gap and has all four corners */
+#shelves>.shelf{margin-top:34px;border-radius:12px}
+.shelf li{position:relative;display:flex;flex-direction:column}
+.item{flex:1;display:flex;flex-direction:column;text-decoration:none}
+.stand{height:226px;display:flex;align-items:flex-end;justify-content:center;padding:38px 16px 0;background:linear-gradient(#fff1d6 0 5px,#3f9c9b 5px,#1d7a80 32%,#12616a 72%,#0c4a53)}
+.stand img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:bottom;transition:transform .25s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 5px 5px rgba(2,22,28,.45))}
+.blank{display:flex;align-items:center;justify-content:center;text-align:center;width:min(150px,92%);height:86%;padding:14px 12px;background:var(--paper);border:12px solid var(--c,var(--pink));border-radius:3px;font-weight:700;font-size:13px;line-height:1.25;overflow:hidden;box-shadow:0 5px 8px rgba(2,22,28,.45)}
+.stand .photo{border:7px solid #fff}
+.item:hover img{transform:translateY(-7px) scale(1.03)}
+.tk{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;margin:0;background:var(--paper);border-top:11px solid #d99a5b;box-shadow:inset 0 5px 6px -3px rgba(90,50,20,.35);border-right:1px solid #e5d3c4;padding:15px 15px 50px}.tk.last{background:#ffe7a6}
+.nm{font-weight:700;font-size:15px;line-height:1.35}.pr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pr strong{font:400 29px/1 var(--sign);color:var(--rasp)}.pr em{font:400 16px/1 var(--hand);color:#6b430f}
+.item:hover .nm{text-decoration:underline;text-underline-offset:3px}.item:focus-visible{outline:0;box-shadow:none}.item:focus-visible::after{content:"";position:absolute;inset:0;z-index:2;border:3px solid #04262e;outline:3px solid #fff;outline-offset:-6px;box-shadow:inset 0 0 0 6px #04262e;pointer-events:none}
+.fill .tk{border-right:0}.fill[hidden]{display:none}
+.pick{position:absolute;left:7px;bottom:4px;font-size:14px;color:var(--teal)}
+.nogl .pick,.still .pick,html:not(.gl) .pick{display:none}.nogl .tk,.still .tk{padding-bottom:50px}
+/* passing one thing on: Share on each card, what it says afterwards, and the card a link pointed at */
+.shelf .share{position:absolute;right:7px;bottom:4px;min-width:44px;font-size:14px;color:var(--teal)}
+.note{position:absolute;z-index:3;left:6px;bottom:4px;width:calc(100% - 12px);min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 8px;background:var(--butter);color:#51310c;font:700 16px/1.2 var(--text);border:0;border-radius:8px;box-shadow:0 4px 14px rgba(30,16,30,.3);pointer-events:none}
+input.note{pointer-events:auto;border:2px solid var(--teal)}
+#ticket .note{left:16px;width:calc(100% - 32px);bottom:22px}
+.shelf li.linked::after{content:"";position:absolute;inset:0;z-index:2;border:5px solid var(--butter);box-shadow:inset 0 0 0 3px #04262e;pointer-events:none}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#stock .gone{display:inline-block;background:var(--butter);color:#51310c;font-weight:700;padding:10px 14px;border-radius:8px}#stock .gone[hidden]{display:none}
+/* keeping an eye on something, see keep.js: a ribbon that hangs from the shelf above and ends over the picture, a button on the ticket, and what was marked at the top of the list */
+.eye{position:absolute;z-index:1;right:4px;top:5px;width:44px;height:44px;padding:0;background:none;color:#2f8a8c}
+.eye:hover{text-decoration:none}.eye:hover::before{background:var(--butter)}.eye[hidden]{display:none}
+.eye::before{content:"";position:absolute;right:8px;top:0;width:22px;height:30px;background:var(--paper);clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}
+.eye::after{content:"";position:absolute;right:11px;top:0;width:16px;height:23px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+.eye[aria-pressed=true]{color:var(--rasp)}.eye[aria-pressed=true]::before{background:var(--butter)}
+.watch{display:block;width:100%;margin-top:8px;border:2px solid var(--teal);border-radius:9px;color:var(--teal)}.watch[aria-pressed=true]{background:var(--teal);color:var(--paper)}.watch[hidden]{display:none}
+/* "Share it wrapped" stands beside it, in the same row and no taller */
+.keeps{display:flex;gap:8px;margin-top:8px}.keeps button{flex:1;min-width:0;margin-top:0;padding:0 4px;font-size:14px;line-height:1.15;text-wrap:balance}.tsend{border:2px solid var(--teal);border-radius:9px;color:var(--teal)}
+@media (max-width:720px) and (orientation:portrait),(max-height:500px){#ticket.asking .keeps{display:none}}
+@media (max-height:500px) and (min-aspect-ratio:17/20){.keeps{margin-top:4px}}
+.watched{margin-top:34px;padding:18px 18px 6px;background:var(--paper);border-radius:12px;scroll-margin-top:90px}.nogl .watched,.still .watched{scroll-margin-top:16px}
+.watched h3{font:400 25px/1.15 var(--sign)}.watched .kept{font-size:14px;margin-top:4px}
+.watched ul{list-style:none;padding:0;margin-top:10px}.watched li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #e5d3c4}
+.thumb{flex:none;display:flex;align-items:center;justify-content:center;width:64px;height:64px;padding:4px;border-radius:8px;background:var(--teal)}.thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.watched li div{flex:1;min-width:0;overflow-wrap:anywhere}.watched .nm{display:flex;align-items:center;min-height:44px}.watched strong{font:400 22px/1 var(--sign);color:var(--rasp);margin-right:4px}
+.watched .stop{flex:none;min-width:44px;color:var(--teal)}
+/* a wish list, see wish.js: the button that sends it, and the section for whoever opens the link, which looks like .watched */
+.aswish{position:relative}.aswish button{background:var(--teal);color:var(--paper);padding:8px 20px;min-height:48px;border-radius:9px}.aswish button:hover{background:#0b4a52;text-decoration:none}.aswish button.own,.aswish button.peek{background:none;color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}.aswish button.own:hover,.aswish button.peek:hover{background:rgba(11,61,71,.08)}.still .aswish .peek,.nogl .aswish .peek{display:none}#stock .ways .aswish:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.wish em{font:400 16px/1 var(--hand);color:#6b430f}.wish .more{padding:8px 0 4px;overflow-wrap:anywhere}
+.wish .akeep{padding:8px 0;border-top:1px solid #e5d3c4}.akeep button{background:var(--teal);color:var(--paper);padding:8px 20px;min-height:48px;border-radius:9px}.akeep button:hover{background:#0b4a52;text-decoration:none}.akeep p{padding:8px 6px;font-weight:700;color:var(--teal)}
+/* "Share it wrapped": the button on a card where there is no walk (on the walk the ticket has it), and the sheet its link opens (unwrap.js) */
+.wrapit{display:none;position:absolute;left:7px;bottom:4px;max-width:6em;font-size:14px;line-height:1.1;text-align:left;color:var(--teal)}
+.nogl .wrapit,.still .wrapit,html:not(.gl) .wrapit{display:block}
+#stock .gone button{color:inherit;text-decoration:underline;text-underline-offset:4px}
+.wrapped h3:focus{outline:0;box-shadow:none}
+.wrapped .proom{height:max(120px,min(48vh,100vh - 290px));height:max(120px,min(48svh,100svh - 290px))}.wrapped canvas{cursor:pointer}
+.wrapped .pull{display:block;width:100%;max-width:21em;min-height:58px;margin:4px auto 0;font-size:20px}.wrapped .pend .psendgo{margin-top:8px}
+/* "What's in the brown paper?": the panel above the shelves (panel.js) and the sheet it opens (wrap.js). Dark ink on kraft */
+.parcel{display:flex;align-items:center;gap:18px;margin-top:34px;padding:18px;background:#c79a68;color:#51310c;border-radius:10px;box-shadow:0 8px 20px rgba(60,30,10,.25)}
+.parcel[hidden]{display:none}.parcel div{flex:1;min-width:0;overflow-wrap:anywhere}.parcel h3{font:400 27px/1.15 var(--sign)}.parcel p{margin-top:4px;font-weight:700;line-height:1.35}
+.parcelpic{flex:none;position:relative;width:96px;height:86px;border-radius:4px;background:linear-gradient(#f6e7c6,#f6e7c6) 50% 0/4px 100% no-repeat,linear-gradient(#f6e7c6,#f6e7c6) 0 50%/100% 4px no-repeat,#b07d47;box-shadow:0 6px 12px rgba(60,30,10,.4),inset 0 0 0 1px rgba(255,235,200,.45);rotate:-3deg}
+.parcelpic::before{content:"";position:absolute;left:50%;top:50%;width:15px;height:11px;margin:-13px 0 0 -18px;border:3px solid #f6e7c6;border-radius:50% 50% 0}
+.parcelpic::after{content:"";position:absolute;right:9px;top:9px;width:28px;height:24px;background:var(--teal);clip-path:polygon(8% 22%,34% 0,55% 14%,92% 6%,84% 42%,100% 70%,62% 78%,42% 100%,26% 72%,0 62%)}
+.try{margin-top:12px;min-height:48px;padding:0 22px;background:var(--rasp);color:#fff;border-radius:9px;font-size:17px}.try:hover{background:#ab1d42;text-decoration:none}
+#stock .parcel .failed{margin-top:10px;padding:8px 12px;background:var(--paper);border-radius:8px}.parcel .failed[hidden]{display:none}
+/* guessing on the ticket: the paper's colours, quieter than buying, and no taller than Keep an eye, whose place it takes on small screens */
+.pguess{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;color:#51310c}.pguess[hidden],.pguess>[hidden]{display:none}
+.pguess .ptry{width:100%;padding:3px 6px;background:#f6e7c6;border:2px solid #c79a68;font-size:14px;line-height:1.15}.ptry span,.ptry small{display:block}.ptry small{font:500 12px/1.2 var(--text)}
+.pguess .panswer{flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+.pguess .poff{flex:none;padding:0 8px;background:#c79a68;font-size:14px}
+@media (max-width:720px) and (orientation:portrait),(max-height:500px){#ticket.asking .watch{display:none}}
+@media (max-width:720px) and (orientation:portrait),(max-height:500px){#slip.asking .pguess{display:none}}
+@media (max-height:500px) and (min-aspect-ratio:17/20){.pguess{margin-top:4px}}
+.psheet{width:100%;max-width:none;height:100%;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);overflow:hidden;overscroll-behavior:contain;font-size:16px}
+.psheet::backdrop{background:rgba(43,39,80,.82)}
+.psheet form{display:grid;height:100%;grid-template:"head" auto "look" auto "pile" minmax(0,1fr) "bar" auto/minmax(0,1fr)}
+.phead{grid-area:head;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:max(4px,env(safe-area-inset-top)) 8px 4px 14px;touch-action:pinch-zoom}
+.phead h2{font:400 21px/1.15 var(--sign)}.shut{flex:none;min-width:64px;color:var(--teal)}
+.plook{position:relative;grid-area:look;display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:2px 14px 0;touch-action:pinch-zoom}
+.proom{width:100%;height:max(90px,min(34vh,100vh - 310px));height:max(90px,min(34svh,100svh - 310px));display:flex;align-items:center;justify-content:center}
+.proom canvas{display:block;border-radius:3px;box-shadow:0 8px 22px rgba(40,20,10,.38)}
+.said{margin:6px 0;min-height:1.4em;text-align:center;font-weight:700;line-height:1.4;border-radius:6px}.said.over{font:400 26px/1.15 var(--sign);color:var(--rasp)}
+.pile{grid-area:pile;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 14px 16px;border-top:2px solid #e5d3c4}
+.pile fieldset{border:0;padding:0;min-width:0}.pile fieldset[hidden]{display:none}.pile legend{padding:0;font-weight:700}
+.pcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.pcard{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:44px;padding:7px;background:#fff;border:2px solid #e5d3c4;border-radius:10px;font-size:14px;line-height:1.3;overflow-wrap:anywhere;cursor:pointer}
+.pcard input{position:absolute;z-index:1;left:11px;top:11px;width:19px;height:19px;margin:0;accent-color:var(--rasp)}
+.pthumb{display:flex;align-items:center;justify-content:center;height:104px;padding:5px;background:var(--teal);border-radius:6px}.pthumb img{max-width:100%;max-height:100%;object-fit:contain}
+.pcard strong{margin-top:auto;font:400 21px/1 var(--sign);color:var(--rasp)}
+.pcard.on{background:#fff0c9;border-color:var(--rasp);box-shadow:0 0 0 2px var(--rasp)}.pcard:focus-within{outline:3px solid #04262e;outline-offset:1px}
+.pcard.off{opacity:.4;filter:grayscale(1);cursor:default}
+.pcards:empty{display:none}.pnot{margin-top:14px;padding-top:6px;border-top:2px solid #e5d3c4;font-size:14px;font-weight:700}.pile fieldset+.ppast{margin-top:12px}
+.pbar{grid-area:bar;display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));border-top:2px solid #e5d3c4}.pbar[hidden]{display:none}
+.chosen{flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.go{flex:none;min-height:48px;padding:0 15px;background:var(--rasp);color:#fff;border-radius:9px}.go:hover{background:#ab1d42;text-decoration:none}.go:disabled{background:#85777f;cursor:default}
+.ppast{list-style:none;padding:0;font-size:14px;line-height:1.35;overflow-wrap:anywhere}.ppast li{margin-bottom:4px}.ppast:empty{display:none}
+.pgone{margin-bottom:8px;padding:8px 12px;background:var(--butter);color:#51310c;border-radius:8px;font-weight:700}
+.pend{text-align:center;max-width:26em;margin-inline:auto}.pend h3{font:700 16px/1.35 var(--text);overflow-wrap:anywhere}.pend .line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:4px 0 8px}.pend .cost{font:400 34px/1 var(--sign);color:var(--rasp)}
+.pend .buy{padding:12px}.pend .next{margin:12px 0 4px}.pend+.ppast{margin-top:12px}
+.psend{position:relative;margin-top:10px}.psendgo{width:100%;min-height:48px;border:2px solid var(--teal);border-radius:9px;color:var(--teal);font-size:17px}.psendgo:hover{background:#eef6f6;text-decoration:none}
+/* a small paper card: one row, the last column as wide as the word "Tomorrow" */
+.pstamps{position:relative;margin-top:12px;padding:10px 6px 8px;background:#fff;border:1px solid #e5d3c4;border-radius:8px;box-shadow:0 3px 8px rgba(60,30,10,.12)}
+.pstamps ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) max-content;gap:2px}
+.pstamps li{display:flex;flex-direction:column;align-items:center;gap:4px}.pday{font-size:11px;line-height:1.2}
+.pstamp{display:flex;align-items:center;justify-content:center;width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;font:400 17px/1 var(--sign)}
+.pstamp.got{border:2px solid var(--rasp);box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px var(--rasp);color:var(--rasp);rotate:-9deg}
+.pstamp.lost{border:2px dashed var(--teal);color:var(--teal);rotate:7deg}
+.pstamp.free{border:1px solid #cdb9a8}.pstamp.soon{border:4px solid var(--butter);box-shadow:0 0 0 1px #d9a640}
+/* the game is over: a smaller parcel, so the price and the way to eBay are in view */
+.pdone .proom{height:max(90px,min(30vh,100vh - 370px));height:max(90px,min(30svh,100svh - 370px))}.pback{color:var(--teal)}
+.pfine{margin-top:14px;text-align:center;font-size:13px}
+/* wide, or a phone on its side: the parcel on the left, the shelves beside it */
+@media (min-width:720px),(orientation:landscape) and (max-height:560px){
+  .psheet form{grid-template:"head head" auto "look pile" minmax(0,1fr) "look bar" auto/minmax(0,2fr) minmax(0,3fr)}
+  .plook{justify-content:center;padding-bottom:8px}.said{min-height:2.8em}.psheet .proom{flex:1;height:auto;min-height:0}.pile{border-left:2px solid #e5d3c4}.pbar{border-left:2px solid #e5d3c4}}
+@media (min-width:760px) and (min-height:560px){.psheet{width:min(1000px,100% - 48px);height:min(760px,100% - 48px);margin:auto;border-radius:14px}}
+@media (min-width:900px){.pcards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-height:650px){.pthumb{height:72px}}
+@media (max-width:420px){.parcel{gap:12px;padding:14px}.parcelpic{width:62px;height:56px;align-self:flex-start;margin-top:6px}.parcel h3{font-size:22px}.parcelpic::after{right:5px;top:5px;width:20px;height:17px}}
+footer{position:relative;z-index:3;background:var(--teal);color:var(--paper);padding:56px 0 64px}
+footer p+p{margin-top:16px}.facts{font-size:clamp(20px,2.2vw,28px);line-height:1.35;max-width:27em;font-weight:700}.fine{font-size:14px;max-width:62em;opacity:.86}
+.store{display:inline-block;background:var(--butter);color:var(--ink);font-weight:700;text-decoration:none;padding:13px 20px;border-radius:9px}
+.noscript{position:relative;z-index:9;background:var(--butter);padding:20px}
+
+/* no motion: one still picture of the shop, then the shelves */
+.still #stage{position:absolute;height:100vh;touch-action:auto}.still #hello .cue,.nogl #hello .cue{display:none}
+.below{display:none}.still .below,.nogl .below{display:inline}.still .walkin,.nogl .walkin{display:none}
+.still :is(#ticket,#slip),.still #tip,.still #hint,.nogl :is(#ticket,#slip),.nogl #tip,.nogl #hint{display:none}
+.nogl #walk::before{background-image:url(still-wide.jpg)!important}
+@media (max-aspect-ratio:17/20){.nogl #walk::before{background-image:url(still-tall.jpg)!important}}
+@media (max-width:720px){
+  body{font-size:16px}.wrap{width:calc(100% - 32px)}
+  header{padding:14px 16px}nav a:not(.all){display:none}nav .all{margin:0}
+  #hello{padding:84px 20px 30px}#hello h1{font-size:clamp(35px,10.4vw,46px)}#hello p{margin-top:12px;font-size:16px;max-width:21em}
+  :is(#ticket,#slip){right:16px;left:16px;width:auto;top:auto;bottom:max(16px,env(safe-area-inset-bottom));padding:18px 18px 10px;transform:translateY(40px)}:is(#ticket,#slip)::before{display:none}#ticket.up{transform:none;animation:rise .35s cubic-bezier(.2,.9,.3,1) both}
+  :is(#ticket,#slip) h2{font-size:17px}:is(#ticket,#slip) .cost{font-size:42px}:is(#ticket,#slip) .line{margin:8px 0 12px}
+  :is(#ticket,#slip) .sold{font-size:12px;margin:-8px 0 10px}
+  #tip{display:none}
+  #early{display:flex;flex-direction:column;justify-content:flex-end;padding:80px 16px max(16px,env(safe-area-inset-bottom))}
+  #early .pic{position:relative;inset:auto;flex:1;min-height:0;margin:0 8px 14px}
+  #early #slip{position:relative;inset:auto;flex:0 1 auto;min-height:0;transform:none;max-height:none}
+  .eye{right:0}.watched{padding:14px 14px 4px}.watched li{gap:10px}.thumb{width:48px;height:48px}
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.stand{height:174px;padding:36px 10px 0}.tk{padding:11px 11px 48px}.nm{font-size:14px}.pr strong{font-size:24px}
+  /* the list: the things first, see arrange() in list.js. The heading in one line, clear of the bar above it */
+  #stock{padding-top:124px}#stock h2{font-size:min(7.4vw,44px);white-space:nowrap}#stock .sub{margin-top:8px}.ways{margin-top:6px}.aisle{margin-top:34px}#shelves>.aisle:first-child,#shelves>.cheap+.aisle{margin-top:14px}
+  .assort button{background:none;color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal);min-height:44px;padding:4px 14px;font-size:15px}.assort button:hover{background:rgba(11,61,71,.08)}
+  .extras{display:flex;gap:8px;margin-top:22px}#stock .extras .sub{flex:1 1 0;min-width:0;margin:0}.extras button{width:100%;height:100%;min-height:84px;padding:8px 6px;font-size:14px;line-height:1.25}
+  #stock .extras .todays:not([hidden]){display:flex;align-items:center;position:relative;padding:8px 6px;border-radius:9px;box-shadow:inset 0 0 0 2px var(--teal)}
+  .extras .todays a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;width:100%;padding:0;font-size:14px;line-height:1.25;font-weight:700;color:var(--teal);text-align:center;text-decoration:none}.extras .todays a::after{content:"";position:absolute;inset:0}
+  .prices{display:block;margin-top:26px}
+  .pick{left:3px}.shelf .share{right:3px}.shelf .pick,.shelf .share{padding:0 6px}.wrapit{left:3px}.shelf .wrapit{padding:0 6px}
+  #ticket .note{bottom:10px}
+  /* a card a link pointed at: a thinner frame, and what is near the edge steps in, so nothing touches it */
+  .shelf li.linked::after{border-width:3px;box-shadow:inset 0 0 0 2px #04262e}
+  .shelf li.linked .stand{padding-inline:11px}.shelf li.linked .pick{left:5px}.shelf li.linked .wrapit{left:5px}.shelf li.linked .share{right:5px}
+  /* its focus ring would reach further in than that frame: a dark edge round the frame and the name underlined instead */
+  .shelf li.linked .item:focus-visible::after{z-index:3;border-width:1px;outline:0;box-shadow:none}.shelf li.linked .item:focus-visible .nm{text-decoration:underline;text-underline-offset:3px}
+}
+@media (max-width:359px){#openbook,#openbox,#openparcel,#openpond{font-size:21px;padding:15px 20px 16px;min-height:52px;bottom:18px}}
+@media (max-height:500px) and (min-aspect-ratio:17/20){#openbook,#openbox,#openparcel,#openpond{left:auto;right:16px;translate:0 26px;bottom:12px;font-size:18px;padding:12px 17px 13px;min-height:46px}.atbook #openbook,.atbox #openbox,.atpaper #openparcel,.atpond #openpond{translate:0 0}}
+/* room for the words: small tall phones, tablets, and phones on their side */
+@media (max-width:360px){.name{font-size:17px;gap:6px;padding-right:11px}.name img{width:30px;height:30px}nav a{padding:0 11px;font-size:15px}#hello{padding-top:78px}#hello h1{font-size:31px}#hello p{font-size:15px;line-height:1.4}
+  #walk::before,#walk::after{background-position:50% 74px!important}#walk::before{background-color:#434b89}#hello .news{margin-top:8px;padding:4px 10px;font-size:14px}}
+@media (min-width:721px) and (max-width:1100px){nav a{padding:0 10px;font-size:15px}#hello h1{font-size:clamp(34px,4.5vw,46px)}#hello p{font-size:16px;max-width:17em}}
+@media (min-width:721px) and (max-aspect-ratio:17/20){#hello{padding-top:98px}#hello h1{max-width:none;font-size:46px}#hello p{max-width:34em}}
+@media (max-height:500px) and (min-aspect-ratio:17/20){
+  header{padding:8px 16px}.name{min-height:44px;font-size:17px;padding-block:2px}.name img{width:28px;height:28px}nav{padding:0}
+  #hello{padding:66px 16px 12px}#hello h1{font-size:30px}#hello p{margin-top:8px;font-size:14px;line-height:1.35;max-width:17em}#hello .cue{font-size:17px}#hello .news{margin-top:8px;padding:6px 12px;font-size:14px}#hello .news:not([hidden])~.cue{display:none}#hello .news{max-width:17em}#hint{top:60px;font-size:16px;padding:9px 13px}
+  :is(#ticket,#slip){right:16px;left:auto;top:auto;bottom:10px;width:292px;padding:14px 16px 6px;transform:translateY(30px)}:is(#ticket,#slip)::before{display:none}#ticket.up{transform:none;animation:rise .35s cubic-bezier(.2,.9,.3,1) both}
+  :is(#ticket,#slip) h2{font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}:is(#ticket,#slip) .cost{font-size:32px}:is(#ticket,#slip) .line{margin:5px 0 8px}:is(#ticket,#slip) .flag{font-size:15px;padding:5px 8px}.buy{padding:11px;font-size:16px}.watch{margin-top:4px}#ticket .row{margin-top:2px}#ticket .note{bottom:6px}
+  :is(#ticket,#slip) .sold{font-size:11.5px;line-height:1.2;margin:-5px 0 5px}
+  #early{display:block;padding:0}#early .pic{position:absolute;left:16px;right:324px;top:66px;bottom:10px;margin:0}
+  #early #slip{position:fixed;right:16px;bottom:10px;transform:none;max-height:calc(100% - 20px)}:is(#ticket,#slip) .row{margin-top:2px}.soon{margin-top:4px}}
+/* a low phone on its side: with the shop's record on it the ticket is drawn closer, or a long title and a flag take it up into the header */
+@media (max-height:400px) and (min-aspect-ratio:17/20){
+  :is(#ticket,#slip):has(>.sold:not([hidden])){padding-top:10px}
+  :is(#ticket,#slip) .from:has(~.sold:not([hidden])){font-size:12px;margin-bottom:2px}
+  :is(#ticket,#slip) .line:has(+.sold:not([hidden])){margin:3px 0 2px;gap:8px}:is(#ticket,#slip) .line:has(+.sold:not([hidden])) .cost{font-size:26px}:is(#ticket,#slip) .line:has(+.sold:not([hidden])) .flag{font-size:13px;padding:3px 6px}:is(#ticket,#slip) .sold{font-size:11px;line-height:1.15;margin:0 0 4px}}
+/* a low desktop window: a smaller price, so that the ticket with the shop's record on it stays clear of the header */
+@media (min-width:721px) and (min-height:501px) and (max-height:760px){:is(#ticket,#slip):has(>.sold:not([hidden])) .cost{font-size:46px}}
+@media (forced-colors:active){.eye::before{background:ButtonText}.eye::after{background:ButtonFace}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -16,17 +16,18 @@ export function size(p) {
 }
 
 export const CASE_Z = -1.78;
-export function planStock(all) {
-  const P = all.map((p, i) => ({ p, i, ...size(p) })), take = f => P.filter(f);
+// `wished`: the numbers of what somebody's wish list puts in the window, up to three of them and of any kind. They stand nowhere else, see wish.js
+export function planStock(all, wished = []) {
+  const P = all.map((p, i) => ({ p, i, ...size(p) })), hung = wished.map(id => P.find(o => o.p.id === id)).filter(Boolean).slice(0, 3), take = f => P.filter(o => !hung.includes(o) && f(o));
   const cards = take(o => o.p.kind === 'card').slice(0, 4), inCase = new Set(cards);
   const more = take(o => o.p.cat === 'more' && !inCase.has(o));
   let poke = take(o => o.p.cat === 'pokemon' && !inCase.has(o)), tcg = take(o => !inCase.has(o) && !more.includes(o) && !poke.includes(o));
   // the window gets a few of the handsomest boxes
   const pool = (poke.length > 5 ? poke : [...poke, ...tcg, ...more]).filter(o => o.p.kind === 'box'), nWin = P.length > 7 ? Math.min(3, pool.length) : 0;
   const vivid = o => (o.p.palette || []).reduce((s, h) => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return s + (Math.max(...v) - Math.min(...v)) / 255; }, 0) * Math.sqrt(o.w * o.h);
-  const win = [...pool].sort((a, b) => vivid(b) - vivid(a)).slice(0, nWin); const inWin = new Set(win);
+  const win = hung.length ? hung : [...pool].sort((a, b) => vivid(b) - vivid(a)).slice(0, nWin); const inWin = new Set(win);
   poke = poke.filter(o => !inWin.has(o)); tcg = tcg.filter(o => !inWin.has(o)); const col = more.filter(o => !inWin.has(o));
-  return { P, cards, win, poke, tcg, C: col };
+  return { P, cards, win, poke, tcg, C: col, ...(hung.length && { wished: true }) };
 }
 
 const TW = .37, TH = TW * 186 / 330, wide = (q, k, tw = TW) => Math.max(q.w * k + (q.spin ? .16 : 0), tw + .015); // nothing stands closer than its ticket is wide
@@ -90,9 +91,10 @@ export async function stockShop(w, uv, plan, phone) {
   // window display on stepped blocks
   if (plan.win.length) {
     const p = w.part('window', 0), n = plan.win.length, cols = [C.rasp, C.butter, C.tealL], hs = [.30, .42, .34]; p.box(-2.58, .5, -.82, .44, .58, -.16, { col: C.cream, rough: .4, den: 26 }); p.box(-2.58, 0, -.8, .44, .5, -.74, { col: C.pink, mat: 3, p: .13 });
-    const it = [...plan.win].sort((a, b) => b.w - a.w), ord = n === 3 ? [it[1], it[0], it[2]] : it, tot = ord.reduce((s, o) => s + o.w, 0), k = Math.min(1.3, 2.74 / (tot + .14 * n), 1.04 / Math.max(...ord.map(o => o.h))), gap = (2.9 - tot * k) / (n + 1); let x = -2.52;
+    const it = [...plan.win].sort((a, b) => b.w - a.w), ord = n === 3 ? [it[1], it[0], it[2]] : it, tot = ord.reduce((s, o) => s + o.w, 0), k = Math.min(plan.wished ? 1.6 : 1.3, 2.74 / (tot + .14 * n), (plan.wished ? .96 : 1.04) / Math.max(...ord.map(o => o.h))) /* a wished card alone is shown big, and a tall bundle stays under the window's middle bar and lamp */, gap = (2.9 - tot * k) / (n + 1); let x = -2.52;
     ord.forEach((o, i) => { x += gap; const W = o.w * k, c = x + W / 2; x += W; const h = hs[i % 3], z = -.5, y = .58 + h; p.box(c - W / 2 - .05, .58, z - .2, c + W / 2 + .05, y, z + .2, { col: cols[i % 3], rough: .35, den: 20 }); place(o, [c, y + o.h * k / 2 + .001, z + .12 - o.d * k / 2 + .02], (1 - i) * .16 * (n > 1 ? 1 : 0), k, { zone: 'window' });
       const tw = .42; tagsB.face([c - tw / 2, .618, -.155], [tw, 0, 0], [0, tw * 186 / 330, -.04], { uv: uv.tags[o.i], col: '#ffffff', mat: 12, ticket: true, flat: true, den: 12, rough: .5 }); });
+    if (plan.wished) tagsB.face([-1.45, .425, .118], [.76, 0, 0], [0, .19, 0], /* on the sill: higher up, the awning hides it from the street */ { uv: uv.wish, col: '#ffffff', mat: 12, flat: true, den: 12, rough: .5 });
     p.box(-2.58, 2.2, -.24, .42, 2.23, -.2, { col: '#ffd9a0', mat: 6, emit: 5, occ: false, den: 2 }); for (let i = 0; i < 4; i++) w.rect([-2.2 + i * .75, 2.19, -.22], [.75, 0, 0], [0, 0, .05], [0, -1, -.35], '#ffe0ba', 24);
   }
 
