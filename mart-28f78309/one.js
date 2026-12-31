@@ -3,7 +3,8 @@ import { titleCode } from './fresh.js';
 export const NOT_HERE = 'That one is not on the shelves right now. Here is what is.'; // true of a sale, a typo and a listing taken down alike
 export const FETCHING = 'Getting it off the shelf for you.';
 export const wanted = hash => /^#item-(\d{9,15})$/.exec(hash)?.[1] || ''; // digits only, as long as the builder accepts
-export const link = (at, id) => at.origin + at.pathname + '#item-' + id;
+// the thing's own page when the builder wrote one, so the chat shows its picture; #go there sends a visitor on into the shop
+export const link = (at, id, page) => page ? new URL(page, at.origin + at.pathname).href + '#go' : at.origin + at.pathname + '#item-' + id;
 /* the phone's share sheet, or else the clipboard. Says what is left to do: '' nothing, 'copied' say so, 'show' let them copy it by hand */
 let up = 0; // one share sheet at a time, whoever asks: a second would be refused, and its link copied behind the first. Not for good: some browsers never say that a sheet is gone
 export async function pass(nav, title, url, copy = url) { // copy: what goes on the clipboard when the link alone is not the whole message
@@ -76,7 +77,7 @@ export function oneThing({ stock, walking, busy }) {
 
   document.addEventListener('mart:share', async e => {
     const { id, in: box } = e.detail, p = stock.find(q => q.id === id); if (!p || sharing) return; // the share sheet is still up
-    const url = link(location, id); let left; sharing = true;
+    const url = link(location, id, p.page); let left; sharing = true;
     try { left = await pass(navigator, p.title, url); } finally { sharing = false; }
     passed(box, left, coded(url, p.title), say);
   });
