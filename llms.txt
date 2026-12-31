@@ -2,6 +2,7 @@
 
 > A small Australian shop for sealed Pokémon TCG boxes, trading cards and collectables. Everything listed here is in stock or open for pre-order, and is bought through eBay checkout.
 
+- Also written Woopers Mart or WoopersMart
 - Website: https://woopersmart.com/
 - eBay store: https://www.ebay.com.au/str/woopersmart
 - Sold from Australia, prices in Australian dollars (A$)
